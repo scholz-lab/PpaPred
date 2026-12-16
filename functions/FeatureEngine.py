@@ -22,7 +22,7 @@ class Printlogger():
         print(str)
 
 
-def setup(inpath, outpath, config, logger, skip_already, break_after=False, out_fn_suffix='features', inpath_with_subfolders=False, pgfile_pattern='labeldata', centerline_pattern=None):
+def setup(inpath, outpath, config, logger, skip_already, break_after=False, out_fn_suffix='features', inpath_with_subfolders=False, pgfile_pattern='labeldata', centerline_pattern=None, inpath_pattern=''):
     engine_done = []
     ins = {}
     cl_ins = {}
@@ -33,7 +33,7 @@ def setup(inpath, outpath, config, logger, skip_already, break_after=False, out_
         if skip_already:
             engine_done = [f for f in os.listdir(out)]
         logger.info(dirIn)
-        pgfiles, clfiles = listdir_filter(dirIn, '', [pgfile_pattern, centerline_pattern])
+        pgfiles, clfiles = listdir_filter(dirIn, inpath_pattern, [pgfile_pattern, centerline_pattern])
         i = 0
         for fn in pgfiles:
             if inpath_with_subfolders:
@@ -67,17 +67,19 @@ def setup(inpath, outpath, config, logger, skip_already, break_after=False, out_
     return ins, outs, cl_ins
 
 
-
-# Aim is to analyse the eigenpharynx of each results file
+# calculate features for behavioral prediction
 def FeatureEngine(data, outs, cl_ins, config, logger, skip_engine, fps=30):
     if logger is None:
         logger = Printlogger
 
+    # keep rate and negskew_clean from Pharaglow
     col_org_data = ['rate','negskew_clean',]
+    # define scales for wavelet transforms for negskew_clean and other features
     scales = np.linspace(3, 50, 10)
     negskew_scale = 15/np.linspace(.3,5,10)
     
     XYs, CLines = {},{}
+    # start the calculation for each file
     for fn in tqdm.tqdm(data):
         logger.info(f"feature calculation for {fn}")
         name = fn.split(".")[0]
@@ -88,6 +90,7 @@ def FeatureEngine(data, outs, cl_ins, config, logger, skip_engine, fps=30):
         if fn.endswith('json'):
             PG = pd.read_json(data[fn], orient=config['settings']['json_orient'])
         
+        # find centerline in data
         if fn in cl_ins.keys():
             CLine = pd.read_csv(cl_ins[fn],header=None) #try to read in file containing centerlines
             CLine = CLine.values.reshape(CLine.values.shape[0],100,2)
@@ -107,7 +110,7 @@ def FeatureEngine(data, outs, cl_ins, config, logger, skip_engine, fps=30):
 
         # look for large area, filter
         if 'area' in PG.columns:
-            large_area = np.where(PG['area']>=np.mean(PG.area)*1.5)[0]
+            large_area = np.where(PG['area']>=np.mean(PG.area)*1.5)[0] 
             large_diff = [0]+[i+1 for i,e in enumerate(np.diff(large_area)) if e > 1] if large_area.size > 0 else []
             large_size = np.diff(large_diff, append=len(large_area))
             large_ranges = [range(large_area[d_i], large_area[d_i]+s) for d_i, s in zip(large_diff, large_size)]
@@ -116,6 +119,7 @@ def FeatureEngine(data, outs, cl_ins, config, logger, skip_engine, fps=30):
             correct_area = np.where(PG['area']<=np.mean(PG.area)*1.5)[0]
             correct_diff = [0]+[i+1 for i,e in enumerate(np.diff(correct_area)) if e > 1]
             correct_size = np.diff(correct_diff, append=len(correct_area))
+            # using all correclty sized images to prepare data_splits 
             data_splits = []
             for i in range(len(correct_size)):
                 if correct_size[i] > fps:
@@ -261,11 +265,13 @@ def FeatureEngine(data, outs, cl_ins, config, logger, skip_engine, fps=30):
         logger.info(f"\n")    
     return outs, XYs, CLines
     
-def run(inpath, outpath, config, logger=None, return_XYCLine = False, skip_already = False, skip_engine = False, fps=30, break_after=False, out_fn_suffix='features', inpath_with_subfolders=False, pgfile_pattern='labeldata', centerline_pattern=None):
+def run(inpath, outpath, config, logger=None, return_XYCLine = False, skip_already = False, skip_engine = False, fps=30, break_after=False, out_fn_suffix='features', inpath_with_subfolders=False, pgfile_pattern='labeldata', centerline_pattern=None, inpath_pattern=''):
+    # function to call to start calculate features
     if isinstance(inpath,str):
         inpath = [inpath]
     if isinstance(outpath,str):
         outpath = [outpath]
+    # setup: get files to calculate features from
     ins, outs, cl_ins = setup(inpath, 
                                 outpath, 
                                 config, 
@@ -275,8 +281,9 @@ def run(inpath, outpath, config, logger=None, return_XYCLine = False, skip_alrea
                                 out_fn_suffix=out_fn_suffix, 
                                 inpath_with_subfolders=inpath_with_subfolders,
                                 pgfile_pattern=pgfile_pattern,
-                                centerline_pattern=centerline_pattern)
-    
+                                centerline_pattern=centerline_pattern,
+                                inpath_pattern=inpath_pattern)
+    # do the actual work
     outs, XYs, CLines = FeatureEngine(ins, outs, cl_ins, config, logger, skip_engine, fps)
     if return_XYCLine:
         return XYs, CLines

@@ -43,7 +43,9 @@ def walkdir_filter(inpath, data_str, specific_patterns=None, fileendings=['csv',
     return list_return
 
 def listdir_filter(inpath, file_str, specific_patterns=None, fileendings=['csv','json'],):
-    all_files = [os.path.join(inpath, file) for file in os.listdir(inpath) if file_str in file]
+    if isinstance(file_str,str):
+        file_str = [file_str]
+    all_files = [os.path.join(inpath, file) for file in os.listdir(inpath) if any(pat in file for pat in file_str)]
     list_return = []
     if specific_patterns is None:
         return all_files

@@ -104,6 +104,7 @@ logger = setup_logger('logger',filename=logger_out)
 logger.info(f"Foraging prediction of Pristionchus pacificus")
 logger.info(f"Version of model == {version}, stored at {model_path}\n")
 logger.info(f"Files to be predicted stored at:\n{newline.join(inpath)}")
+logger.info(f"Files to be predicted contain:\n{', '.join(inpath_pattern)}")
 
 
 # %% 1. Feature Engineering
@@ -126,7 +127,8 @@ XYs, CLines  = FeatureEngine.run(inpath,
                                  out_fn_suffix = 'features',
                                  inpath_with_subfolders = inpath_with_subfolders,
                                  pgfile_pattern = pgfile_pattern,
-                                 centerline_pattern = centerline_pattern)
+                                 centerline_pattern = centerline_pattern,
+                                 inpath_pattern=inpath_pattern)
 
 if inpath_with_subfolders:
     all_engine = [os.path.join(root, f) for root, dirs, files in os.walk(base_outpath) for f in files if any(pat in os.path.basename(root) for pat in inpath_pattern) and f.endswith('features.json')]
