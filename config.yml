@@ -13,9 +13,9 @@ settings:
     'y_col': 'y' # default should be y
     'centerline_order': 'xy' # order in which coordinates are saved in centerline
 path:
-    'PharaGlow data': '/gpfs/soma_fs/home/boeger/data/LB017/' # path to PharaGlow data
-    'predictions': '/gpfs/soma_fs/scratch/src/boeger/LB017/predictions' # path to where predictions should be saved
-    'analysis': '/gpfs/soma_fs/scratch/src/boeger/LB017/analysis' # path to where batch analysis should be saved
+    'PharaGlow data': '/gpfs/soma_fs/home/boeger/data/LB017/20261202/' # path to PharaGlow data
+    'predictions': '/gpfs/soma_fs/scratch/src/boeger/LB017/20261202/predictions' # path to where predictions should be saved
+    'analysis': '/gpfs/soma_fs/scratch/src/boeger/LB017/20261202/analysis' # path to where batch analysis should be saved
     'with subfolders': False
 analysis:
     'summaries': True # needed for batch analysis
